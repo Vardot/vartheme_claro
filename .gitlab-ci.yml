@@ -15,6 +15,7 @@ include:
       - "/includes/include.drupalci.workflows.yml"
 
 variables:
+  OPT_IN_TEST_NEXT_MAJOR: '1'
   # Drupal 11.4.0 to 11.4.7 answer HTTP 500 on every page under Twig 3.30 (fixed in 11.4.8).
   DRUPAL_CORE: "11.4.11"
   IGNORE_PROJECT_DRUPAL_CORE_VERSION: "1"
