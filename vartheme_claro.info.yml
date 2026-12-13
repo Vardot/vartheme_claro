@@ -98,19 +98,6 @@ libraries-override:
       layout:
         css/node.module.css: false
 
-  toolbar/toolbar:
-    css:
-      component:
-        css/toolbar.module.css: /core/themes/claro/css/components/toolbar.module.css
-      theme:
-        css/toolbar.theme.css: /core/themes/claro/css/theme/toolbar.theme.css
-        css/toolbar.icons.theme.css: /core/themes/claro/css/theme/toolbar.icons.theme.css
-
-  toolbar/toolbar.menu:
-    css:
-      state:
-        css/toolbar.menu.css: /core/themes/claro/css/state/toolbar.menu.css
-
   views_ui/admin.styling:
     css:
       component:
