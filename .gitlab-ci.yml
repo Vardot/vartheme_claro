@@ -4,10 +4,11 @@
 # Two halves:
 #   1. The standard Drupal CI validation jobs (composer-lint, cspell, eslint,
 #      phpcs, phpstan, phpunit) provided by the drupalci templates, on
-#      Drupal ~11.3.
+#      Drupal 12.0.0 (the 3.2.x line is Drupal 12 only).
 #   2. An automated functional testing job (varbase-e2e = Playwright +
 #      Cucumber-js) that runs the tests/features/drupal/** suite against a
-#      freshly installed Drupal Standard site. Vartheme Claro is installed and
+#      freshly installed Drupal Standard site (core's dr on SQLite; Drupal 12
+#      has no Drush). Vartheme Claro is installed and
 #      set as the administration theme (the tests/vartheme_claro_test recipe
 #      provisions the same state), then the admin-theme scenarios are run.
 ################################################################################
@@ -23,6 +24,9 @@ include:
 variables:
   # PHP 8.5 for the drupalci job images (the template default is PHP 8.3).
   _TARGET_PHP: "8.5"
+  # The 3.2.x line is Drupal 12 only.
+  DRUPAL_CORE: "12.0.1"
+  IGNORE_PROJECT_DRUPAL_CORE_VERSION: "1"
   COMPOSER_FLAGS: "--no-strict-lock"
   COMPOSER_MEMORY_LIMIT: "-1"
   # No yarn.lock is committed; Yarn 4 defaults to immutable installs and would
@@ -41,8 +45,16 @@ composer-lint:
   allow_failure: false
 cspell:
   allow_failure: false
+# Drupal 12 core runs ESLint 10 (flat config); the template job still passes
+# eslintrc-only flags, so lint with the project's eslint.config.mjs.
 eslint:
   allow_failure: false
+  script:
+    - !reference [.get-node-modules]
+    - cd $DRUPAL_PROJECT_FOLDER
+    - touch $CI_PROJECT_DIR/_eslint.patch
+    - $CI_PROJECT_DIR/$_WEB_ROOT/core/node_modules/.bin/eslint --version
+    - $CI_PROJECT_DIR/$_WEB_ROOT/core/node_modules/.bin/eslint --no-error-on-unmatched-pattern $_ESLINT_EXTRA .
 phpcs:
   allow_failure: false
 phpstan:
@@ -97,20 +109,23 @@ varbase-e2e-test:
     expire_in: 7 days
   before_script:
     - !reference [.fragments, web_db]
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT site:install standard
-        --db-url=$SIMPLETEST_DB --account-name=webmaster --account-pass=dD.123123ddd
-        --site-name="Vartheme Claro Test" -y
+    # Drupal 12 has no Drush: core's dr installs on SQLite, and
+    # scripts/ci/drupal-php.php runs PHP against the booted site.
+    - cd $CI_PROJECT_DIR
+    - php vendor/bin/dr install standard --password=dD.123123ddd --site-name="Vartheme Claro Test" --langcode=en
+    # dr install always names user 1 "admin".
+    - php scripts/ci/drupal-php.php $_WEB_ROOT '\Drupal\user\Entity\User::load(1)->setUsername("webmaster")->save();'
     # Install Vartheme Claro and set it as the administration (backend) theme.
-    # Core Claro stays as the base theme.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT theme:install vartheme_claro -y
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT config:set system.theme admin vartheme_claro -y
-    # Drupal 11.4's standard profile no longer ships the article/page content
-    # types, so /node/add renders an empty list and the "add content page"
-    # scenario cannot assert a type. Provision Article explicitly - the suite
-    # self-provisions what it asserts instead of relying on what core installs.
+    # Contrib Claro stays as the base theme.
+    - php scripts/ci/drupal-php.php $_WEB_ROOT '\Drupal::service("theme_installer")->install(["vartheme_claro"]); \Drupal::configFactory()->getEditable("system.theme")->set("admin", "vartheme_claro")->save();'
+    # The standard profile ships no article/page content types, so /node/add
+    # renders an empty list. Provision Article for the "add content page"
+    # scenario.
     - |
-      $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT php:eval 'if (!\Drupal::entityTypeManager()->getStorage("node_type")->load("article")) { \Drupal\node\Entity\NodeType::create(["type" => "article", "name" => "Article"])->save(); }'
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT cache:rebuild
+      php scripts/ci/drupal-php.php $_WEB_ROOT 'if (!\Drupal::entityTypeManager()->getStorage("node_type")->load("article")) { \Drupal\node\Entity\NodeType::create(["type" => "article", "name" => "Article"])->save(); }'
+    - php vendor/bin/dr cache:rebuild
+    # Apache serves the site; let it write the SQLite file.
+    - chown -R www-data:www-data $CI_PROJECT_DIR/$_WEB_ROOT/sites
     - !reference [.fragments, node_playwright]
   script:
     # cucumber.js loads only tests/features/drupal/**. Disable varbase-e2e's auto
@@ -131,9 +146,13 @@ varbase-e2e-test:
     YARN_RC_FILENAME: .yarnrc.core.yml
     YARN_NODE_LINKER: node-modules
 
+# Pin the template's composer job to Drupal 12 too: it sets DRUPAL_CORE
+# itself, which overrides the global value.
 # Allow the Varbase stack Composer plugins in the CI build (allow-plugins lives in varbase_project, not themes).
 # vardot/drupal-core-patches is intentionally absent here - it is a metapackage, not a Composer plugin.
 composer:
+  variables:
+    DRUPAL_CORE: "12.0.1"
   before_script:
     - composer config --no-plugins allow-plugins.composer/installers true || true
     - composer config --no-plugins allow-plugins.cweagans/composer-patches true || true
@@ -145,7 +164,7 @@ composer:
     - composer config --no-plugins allow-plugins.php-http/discovery true || true
     - composer config --no-plugins allow-plugins.tbachert/spi true || true
     - composer config --no-plugins allow-plugins.vardot/varbase-patches true || true
-    - composer require --no-update vardot/varbase-patches:~9.2.0
+    - composer require --no-update vardot/varbase-patches:9.3.x-dev
 
 stylelint:
   variables:

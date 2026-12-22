@@ -1,9 +1,9 @@
 name: "Vartheme Claro"
 type: theme
 base theme: claro
-description: "A modern administration theme for Varbase standard websites. Based on the Claro Drupal core admin theme."
+description: "A modern administration theme for Varbase standard websites. Based on the contrib Claro admin theme."
 alt text: "Screenshot of Vartheme Claro, Varbase administration theme."
-core_version_requirement: ^10.6 || ^11.4 || ^12
+core_version_requirement: ^12
 package: "Varbase"
 regions:
   header: "Header"
@@ -29,44 +29,15 @@ libraries-override:
       theme:
         css/theme/install-page.css: css/install-page.css
 
-  core/drupal.tabledrag:
-    css:
-      component:
-        misc/components/tabledrag.module.css: /core/themes/claro/css/components/tabledrag.css
-
-  core/drupal.ajax:
-    css:
-      component:
-        misc/components/ajax-progress.module.css: /core/themes/claro/css/components/ajax-progress.module.css
-
-  core/drupal.autocomplete:
-    css:
-      component:
-        misc/components/autocomplete-loading.module.css: /core/themes/claro/css/components/autocomplete-loading.module.css
-
-  system/base:
-    css:
-      component:
-        css/components/system-status-counter.css: /core/themes/claro/css/components/system-status-counter.css
-        css/components/system-status-report-counters.css: /core/themes/claro/css/components/system-status-report-counters.css
-        css/components/system-status-report-general-info.css: /core/themes/claro/css/components/system-status-report-general-info.css
-
   system/admin:
     css:
       theme:
         css/system.admin.css: false
 
-  core/drupal.dropbutton:
-    css:
-      component:
-        misc/dropbutton/dropbutton.css: /core/themes/claro/css/components/dropbutton.css
-
   core/drupal.vertical-tabs:
     css:
       component:
         misc/vertical-tabs.css: false
-    js:
-      misc/vertical-tabs.js: /core/themes/claro/js/vertical-tabs.js
 
   core/internal.jquery_ui:
     css:
@@ -83,11 +54,6 @@ libraries-override:
       component:
         css/user.module.css: false
 
-  field_ui/drupal.field_ui:
-    css:
-      theme:
-        css/field_ui.admin.css: /core/themes/claro/css/theme/field-ui.admin.css
-
   node/drupal.node:
     css:
       layout:
@@ -97,13 +63,6 @@ libraries-override:
     css:
       layout:
         css/node.module.css: false
-
-  views_ui/admin.styling:
-    css:
-      component:
-        css/views_ui.admin.css: /core/themes/claro/css/components/views_ui.admin.css
-      theme:
-        css/views_ui.admin.theme.css: /core/themes/claro/css/theme/views_ui.admin.theme.css
 
 libraries-extend:
   core/drupal.collapse:
